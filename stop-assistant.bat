@@ -14,10 +14,6 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8743 " 2^>nul') do (
     echo  [OK] Killed Core (PID %%a)
 )
 
-:: 2. Stop Neural Engine (VoxCPM)
-echo  [*] Terminating Neural Voice Engine...
-taskkill /IM voxcpm.exe /F >nul 2>&1
-echo  [OK] Killed VoxCPM Daemon
 
 :: 3. Optional: Stop Ollama (Not recommended if you use it for other apps)
 :: echo  [*] Terminating Ollama...

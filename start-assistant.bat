@@ -21,14 +21,6 @@ echo  [*] Cleaning up stale processes...
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":%PORT% " 2^>nul') do (
     taskkill /PID %%a /F >nul 2>&1
 )
-taskkill /IM voxcpm.exe /F >nul 2>&1
-
-:: Engine Fallbacks
-set WGPU_BACKEND=Vulkan
-set WGPU_POWER_PREF=Low
-set WGPU_FORCE_FALLBACK_ADAPTER=1
-set RUST_BACKTRACE=1
-set VOXCPM_USE_CPU=1
 
 
 :: 2. PYTHON DISCOVERY
