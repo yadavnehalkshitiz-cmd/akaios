@@ -1,6 +1,5 @@
 use std::time::Duration;
-
-pub type GreenLevel = u8;
+pub use crate::green_contract::GreenLevel;
 
 const STALE_BRANCH_THRESHOLD: Duration = Duration::from_secs(60 * 60);
 
@@ -146,6 +145,48 @@ impl LaneContext {
             completed,
         }
     }
+
+    #[must_use]
+    pub fn from_session(lane_id: impl Into<String>, session: &crate::session::Session) -> Self {
+        let mut green_level = GreenLevel::TargetedTests;
+        let mut completed = false;
+        let mut diff_scope = DiffScope::Full;
+        
+        for message in &session.messages {
+            for block in &message.blocks {
+                if let crate::session::ContentBlock::ToolResult { tool_name, output, is_error, .. } = block {
+                    if !is_error {
+                        match tool_name.as_str() {
+                            "git_push" => {
+                                completed = true;
+                            }
+                            "cargo_test" | "npm_test" | "pytest" => {
+                                if output.to_lowercase().contains("success") || output.to_lowercase().contains("passed") {
+                                    green_level = GreenLevel::Package;
+                                }
+                            }
+                            "diff_report" => {
+                                if output.contains("Scope: Scoped") {
+                                    diff_scope = DiffScope::Scoped;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+
+        Self {
+            lane_id: lane_id.into(),
+            green_level,
+            branch_freshness: Duration::from_secs(0), // Placeholder
+            blocker: LaneBlocker::None,
+            review_status: ReviewStatus::Pending,
+            diff_scope,
+            completed,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -194,7 +235,7 @@ mod tests {
     fn default_context() -> LaneContext {
         LaneContext::new(
             "lane-7",
-            0,
+            GreenLevel::TargetedTests,
             Duration::from_secs(0),
             LaneBlocker::None,
             ReviewStatus::Pending,
@@ -209,7 +250,7 @@ mod tests {
         let engine = PolicyEngine::new(vec![PolicyRule::new(
             "merge-to-dev",
             PolicyCondition::And(vec![
-                PolicyCondition::GreenAt { level: 2 },
+                PolicyCondition::GreenAt { level: GreenLevel::Package },
                 PolicyCondition::ScopedDiff,
                 PolicyCondition::ReviewPassed,
             ]),
@@ -218,7 +259,7 @@ mod tests {
         )]);
         let context = LaneContext::new(
             "lane-7",
-            3,
+            GreenLevel::MergeReady,
             Duration::from_secs(5),
             LaneBlocker::None,
             ReviewStatus::Approved,
@@ -244,7 +285,7 @@ mod tests {
         )]);
         let context = LaneContext::new(
             "lane-7",
-            1,
+            GreenLevel::Package,
             STALE_BRANCH_THRESHOLD,
             LaneBlocker::None,
             ReviewStatus::Pending,
@@ -275,7 +316,7 @@ mod tests {
         )]);
         let context = LaneContext::new(
             "lane-7",
-            0,
+            GreenLevel::TargetedTests,
             Duration::from_secs(0),
             LaneBlocker::Startup,
             ReviewStatus::Pending,
@@ -312,7 +353,7 @@ mod tests {
         )]);
         let context = LaneContext::new(
             "lane-7",
-            0,
+            GreenLevel::TargetedTests,
             Duration::from_secs(0),
             LaneBlocker::None,
             ReviewStatus::Pending,
@@ -409,7 +450,7 @@ mod tests {
                 PolicyCondition::Or(vec![
                     PolicyCondition::StartupBlocked,
                     PolicyCondition::And(vec![
-                        PolicyCondition::GreenAt { level: 2 },
+                        PolicyCondition::GreenAt { level: GreenLevel::Package },
                         PolicyCondition::TimedOut {
                             duration: Duration::from_secs(5),
                         },
@@ -429,7 +470,7 @@ mod tests {
         ]);
         let context = LaneContext::new(
             "lane-7",
-            2,
+            GreenLevel::Workspace,
             Duration::from_secs(10),
             LaneBlocker::External,
             ReviewStatus::Pending,

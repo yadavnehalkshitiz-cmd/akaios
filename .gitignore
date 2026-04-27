@@ -5,3 +5,27 @@ archive/
 # Claude Code local artifacts
 .claude/settings.local.json
 .claude/sessions/
+
+# Aria OS Local Files
+temp_screenshots/
+assistant_sessions/
+.port_sessions/
+models/
+temp/
+*.log
+*.wav
+assistant_memory.json
+
+# Python
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Rust
+target/
+**/*.rs.bk

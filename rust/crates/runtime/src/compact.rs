@@ -109,6 +109,7 @@ pub fn compact_session(session: &Session, config: CompactionConfig) -> Compactio
     let preserved = session.messages[keep_from..].to_vec();
     let summary =
         merge_compact_summaries(existing_summary.as_deref(), &summarize_messages(removed));
+    let summary = crate::summary_compression::compress_summary_text(&summary);
     let formatted_summary = format_compact_summary(&summary);
     let continuation = get_compact_continuation_message(&summary, true, !preserved.is_empty());
 

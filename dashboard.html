@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Claw-Code Parity — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0a0b0f;--surface:#12141a;--surface2:#1a1d26;--border:#2a2d3a;--accent:#7c6aff;--accent2:#00d4aa;--accent3:#ff6b6b;--text:#e8eaf6;--muted:#6b7280;--card:#161820}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+main{padding:2rem;overflow-y:auto}
+
+/* Sidebar */
+.logo{padding:1.5rem 1.2rem 1rem;border-bottom:1px solid var(--border)}
+.logo h1{font-size:1rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+.logo p{font-size:.65rem;color:var(--muted);margin-top:.2rem;font-family:'JetBrains Mono',monospace}
+nav{padding:.8rem .6rem;flex:1}
+.nav-section{font-size:.6rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:.8rem .6rem .3rem;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-radius:.5rem;cursor:pointer;font-size:.8rem;color:var(--muted);transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(124,106,255,.15);color:var(--accent);border:1px solid rgba(124,106,255,.25)}
+.nav-icon{font-size:1rem;width:18px;text-align:center}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);margin-left:auto;box-shadow:0 0 6px var(--accent2)}
+
+/* Header */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8rem}
+.page-title{font-size:1.4rem;font-weight:700}
+.badge{display:inline-block;padding:.2rem .6rem;border-radius:99px;font-size:.65rem;font-weight:600;font-family:'JetBrains Mono',monospace}
+.badge-accent{background:rgba(124,106,255,.15);color:var(--accent);border:1px solid rgba(124,106,255,.3)}
+.badge-green{background:rgba(0,212,170,.12);color:var(--accent2);border:1px solid rgba(0,212,170,.25)}
+.badge-red{background:rgba(255,107,107,.12);color:var(--accent3);border:1px solid rgba(255,107,107,.25)}
+
+/* Cards */
+.grid{display:grid;gap:1rem}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:.9rem;padding:1.2rem;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-sm{padding:.9rem}
+.stat-card{text-align:center;padding:1.4rem 1rem}
+.stat-num{font-size:2.2rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-family:'JetBrains Mono',monospace}
+.stat-label{font-size:.72rem;color:var(--muted);margin-top:.3rem;text-transform:uppercase;letter-spacing:.05em}
+
+/* Search / Input */
+.search-bar{display:flex;gap:.6rem;margin-bottom:1rem}
+.input{background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;padding:.55rem .9rem;color:var(--text);font-family:'Inter',sans-serif;font-size:.82rem;outline:none;transition:border-color .2s;width:100%}
+.input:focus{border-color:var(--accent)}
+.btn{padding:.55rem 1.1rem;border-radius:.5rem;font-size:.8rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#9580ff;transform:translateY(-1px)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th{text-align:left;padding:.6rem .8rem;color:var(--muted);font-weight:600;font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+td{padding:.6rem .8rem;border-bottom:1px solid rgba(42,45,58,.5);vertical-align:middle}
+tr:hover td{background:rgba(124,106,255,.04)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--accent)}
+
+/* Markdown / Pre */
+.md-output{background:var(--surface2);border:1px solid var(--border);border-radius:.6rem;padding:1rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;white-space:pre-wrap;word-break:break-word;color:#c9d1d9;max-height:400px;overflow-y:auto;line-height:1.6}
+
+/* Prompt box */
+.prompt-area{display:flex;flex-direction:column;gap:.6rem}
+textarea.input{resize:vertical;min-height:80px;font-family:'JetBrains Mono',monospace}
+
+/* Tag */
+.tag{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.65rem;font-weight:500;margin:.1rem}
+.tag-cmd{background:rgba(124,106,255,.15);color:var(--accent)}
+.tag-tool{background:rgba(0,212,170,.12);color:var(--accent2)}
+.tag-none{background:var(--surface2);color:var(--muted)}
+
+/* Section */
+.section{display:none}
+.section.active{display:block}
+
+/* Loading */
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:.4rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Alerts */
+.alert{padding:.8rem 1rem;border-radius:.5rem;font-size:.78rem;margin:.6rem 0}
+.alert-success{background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.25);color:var(--accent2)}
+.alert-error{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.25);color:var(--accent3)}
+
+@media(max-width:768px){.layout{grid-template-columns:1fr}.grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}aside{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- Sidebar -->
+<aside>
+  <div class="logo">
+    <h1>⚡ Claw-Code Parity</h1>
+    <p>v1.0.0 · Python workspace</p>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <button class="nav-item active" onclick="showSection('home')" id="nav-home"><span class="nav-icon">🏠</span>Dashboard<span class="status-dot"></span></button>
+    <button class="nav-item" onclick="showSection('manifest')" id="nav-manifest"><span class="nav-icon">📦</span>Manifest</button>
+    <div class="nav-section">Inventories</div>
+    <button class="nav-item" onclick="showSection('commands')" id="nav-commands"><span class="nav-icon">⌨️</span>Commands</button>
+    <button class="nav-item" onclick="showSection('tools')" id="nav-tools"><span class="nav-icon">🔧</span>Tools</button>
+    <div class="nav-section">Runtime</div>
+    <button class="nav-item" onclick="showSection('route')" id="nav-route"><span class="nav-icon">🔀</span>Route Prompt</button>
+    <button class="nav-item" onclick="showSection('bootstrap')" id="nav-bootstrap"><span class="nav-icon">🚀</span>Bootstrap</button>
+    <button class="nav-item" onclick="showSection('turnloop')" id="nav-turnloop"><span class="nav-icon">🔄</span>Turn Loop</button>
+    <div class="nav-section">Inspect</div>
+    <button class="nav-item" onclick="showSection('exec')" id="nav-exec"><span class="nav-icon">▶️</span>Execute</button>
+    <button class="nav-item" onclick="showSection('parity')" id="nav-parity"><span class="nav-icon">⚖️</span>Parity Audit</button>
+    <button class="nav-item" onclick="showSection('setup')" id="nav-setup"><span class="nav-icon">⚙️</span>Setup Report</button>
+    <button class="nav-item" onclick="showSection('graphs')" id="nav-graphs"><span class="nav-icon">🕸️</span>Graphs & Pools</button>
+  </nav>
+</aside>
+
+<!-- Main content -->
+<main>
+
+<!-- HOME -->
+<div class="section active" id="sec-home">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div style="color:var(--muted);font-size:.78rem;margin-top:.2rem">Claw-Code Parity workspace overview</div>
+    </div>
+    <span class="badge badge-green" id="api-status">● Connecting…</span>
+  </div>
+  <div class="grid grid-4" style="margin-bottom:1rem" id="stat-cards">
+    <div class="card stat-card"><div class="stat-num" id="stat-py">–</div><div class="stat-label">Python Files</div></div>
+    <div class="card stat-card"><div class="stat-num" id="stat-cmds">–</div><div class="stat-label">Commands</div></div>
+    <div class="card stat-card"><div class="stat-num" id="stat-tools">–</div><div class="stat-label">Tools</div></div>
+    <div class="card stat-card"><div class="stat-num" id="stat-modules">–</div><div class="stat-label">Modules</div></div>
+  </div>
+  <div class="grid grid-2">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">📋 Workspace Summary</div>
+      <div class="md-output" id="summary-text">Loading…</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">🔩 System Init</div>
+      <div class="md-output" id="sysinit-text">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<!-- MANIFEST -->
+<div class="section" id="sec-manifest">
+  <div class="page-header"><div class="page-title">📦 Port Manifest</div></div>
+  <div class="card" style="margin-bottom:1rem" id="manifest-meta"></div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>Files</th><th>Notes</th></tr></thead>
+        <tbody id="manifest-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- COMMANDS -->
+<div class="section" id="sec-commands">
+  <div class="page-header">
+    <div class="page-title">⌨️ Commands</div>
+    <span class="badge badge-accent" id="cmd-count"></span>
+  </div>
+  <div class="search-bar">
+    <input class="input" id="cmd-search" placeholder="Search commands…" oninput="searchCommands()"/>
+    <button class="btn btn-ghost" onclick="toggleFilter('cmd-noplugin','no_plugin')">No plugins</button>
+    <button class="btn btn-ghost" onclick="toggleFilter('cmd-noskill','no_skill')">No skills</button>
+  </div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>Name</th><th>Source</th><th>Responsibility</th><th>Status</th></tr></thead>
+    <tbody id="cmd-table"></tbody></table>
+  </div></div>
+</div>
+
+<!-- TOOLS -->
+<div class="section" id="sec-tools">
+  <div class="page-header">
+    <div class="page-title">🔧 Tools</div>
+    <span class="badge badge-green" id="tool-count"></span>
+  </div>
+  <div class="search-bar">
+    <input class="input" id="tool-search" placeholder="Search tools…" oninput="searchTools()"/>
+    <button class="btn btn-ghost" onclick="toggleSimple()">Simple mode</button>
+    <button class="btn btn-ghost" onclick="toggleNoMcp()">No MCP</button>
+  </div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>Name</th><th>Source</th><th>Responsibility</th><th>Status</th></tr></thead>
+    <tbody id="tool-table"></tbody></table>
+  </div></div>
+</div>
+
+<!-- ROUTE -->
+<div class="section" id="sec-route">
+  <div class="page-header"><div class="page-title">🔀 Route Prompt</div></div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="prompt-area">
+      <label style="font-size:.78rem;color:var(--muted)">Enter a prompt to route across commands &amp; tools</label>
+      <textarea class="input" id="route-prompt" placeholder="e.g. review MCP tool security"></textarea>
+      <div style="display:flex;gap:.6rem;align-items:center">
+        <label style="font-size:.78rem;color:var(--muted)">Limit</label>
+        <input class="input" type="number" id="route-limit" value="5" style="width:80px"/>
+        <button class="btn btn-primary" onclick="doRoute()">Route →</button>
+      </div>
+    </div>
+  </div>
+  <div id="route-result"></div>
+</div>
+
+<!-- BOOTSTRAP -->
+<div class="section" id="sec-bootstrap">
+  <div class="page-header"><div class="page-title">🚀 Bootstrap Session</div></div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="prompt-area">
+      <label style="font-size:.78rem;color:var(--muted)">Prompt for full runtime bootstrap</label>
+      <textarea class="input" id="boot-prompt" placeholder="e.g. review MCP tool security"></textarea>
+      <div style="display:flex;gap:.6rem;align-items:center">
+        <label style="font-size:.78rem;color:var(--muted)">Limit</label>
+        <input class="input" type="number" id="boot-limit" value="5" style="width:80px"/>
+        <button class="btn btn-primary" onclick="doBootstrap()">Bootstrap →</button>
+      </div>
+    </div>
+  </div>
+  <div id="boot-result"></div>
+</div>
+
+<!-- TURN LOOP -->
+<div class="section" id="sec-turnloop">
+  <div class="page-header"><div class="page-title">🔄 Turn Loop</div></div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="prompt-area">
+      <label style="font-size:.78rem;color:var(--muted)">Run a multi-turn stateful session</label>
+      <textarea class="input" id="turn-prompt" placeholder="e.g. review MCP tool security"></textarea>
+      <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+        <label style="font-size:.78rem;color:var(--muted)">Max turns</label>
+        <input class="input" type="number" id="turn-max" value="3" style="width:80px"/>
+        <label style="font-size:.78rem;color:var(--muted)">Limit</label>
+        <input class="input" type="number" id="turn-limit" value="5" style="width:80px"/>
+        <label style="display:flex;align-items:center;gap:.3rem;font-size:.78rem;color:var(--muted)">
+          <input type="checkbox" id="turn-structured"/> Structured output
+        </label>
+        <button class="btn btn-primary" onclick="doTurnLoop()">Run Loop →</button>
+      </div>
+    </div>
+  </div>
+  <div id="turn-result"></div>
+</div>
+
+<!-- EXECUTE -->
+<div class="section" id="sec-exec">
+  <div class="page-header"><div class="page-title">▶️ Execute Command / Tool</div></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">Execute Command</div>
+      <div class="prompt-area">
+        <input class="input" id="exec-cmd-name" placeholder="Command name (e.g. review)"/>
+        <input class="input" id="exec-cmd-prompt" placeholder="Prompt string"/>
+        <button class="btn btn-primary" onclick="doExecCmd()">Execute →</button>
+      </div>
+      <div id="exec-cmd-result" style="margin-top:.8rem"></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">Execute Tool</div>
+      <div class="prompt-area">
+        <input class="input" id="exec-tool-name" placeholder="Tool name (e.g. MCPTool)"/>
+        <input class="input" id="exec-tool-payload" placeholder="Payload string"/>
+        <button class="btn btn-primary" onclick="doExecTool()">Execute →</button>
+      </div>
+      <div id="exec-tool-result" style="margin-top:.8rem"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PARITY AUDIT -->
+<div class="section" id="sec-parity">
+  <div class="page-header">
+    <div class="page-title">⚖️ Parity Audit</div>
+    <button class="btn btn-primary" onclick="loadParity()">Run Audit</button>
+  </div>
+  <div id="parity-result"></div>
+</div>
+
+<!-- SETUP -->
+<div class="section" id="sec-setup">
+  <div class="page-header"><div class="page-title">⚙️ Setup Report</div></div>
+  <div id="setup-result">Loading…</div>
+</div>
+
+<!-- GRAPHS -->
+<div class="section" id="sec-graphs">
+  <div class="page-header"><div class="page-title">🕸️ Graphs &amp; Tool Pool</div></div>
+  <div class="grid grid-3">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">Bootstrap Graph</div>
+      <div class="md-output" id="boot-graph">Loading…</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">Command Graph</div>
+      <div class="md-output" id="cmd-graph">Loading…</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:.8rem">Tool Pool</div>
+      <div class="md-output" id="tool-pool">Loading…</div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8742';
+
+// ── Nav ──────────────────────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  onSectionLoad(name);
+}
+
+const sectionLoaded = {};
+function onSectionLoad(name) {
+  if (sectionLoaded[name]) return;
+  sectionLoaded[name] = true;
+  if (name === 'manifest') loadManifest();
+  if (name === 'commands') loadCommands();
+  if (name === 'tools') loadTools();
+  if (name === 'setup') loadSetup();
+  if (name === 'graphs') loadGraphs();
+  if (name === 'parity') loadParity();
+}
+
+// ── Fetch helpers ─────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, opts);
+  if (!res.ok) { const t = await res.text(); throw new Error(t); }
+  return res.json();
+}
+async function post(path, body) {
+  return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+function loading(id, msg = 'Loading…') {
+  document.getElementById(id).innerHTML = `<span class="loader"></span>${msg}`;
+}
+function mdBox(text) {
+  return `<div class="md-output">${esc(text)}</div>`;
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── Home ──────────────────────────────────────────────────────────────────────
+async function loadHome() {
+  try {
+    const [health, manifest, cmds, tls, summary, sysinit] = await Promise.all([
+      api('/api/health'),
+      api('/api/manifest'),
+      api('/api/commands?limit=1'),
+      api('/api/tools?limit=1'),
+      api('/api/summary'),
+      api('/api/system-init'),
+    ]);
+    document.getElementById('api-status').textContent = '● Online';
+    document.getElementById('api-status').className = 'badge badge-green';
+    document.getElementById('stat-py').textContent = manifest.total_python_files;
+    document.getElementById('stat-cmds').textContent = cmds.total;
+    document.getElementById('stat-tools').textContent = tls.total;
+    document.getElementById('stat-modules').textContent = manifest.top_level_modules.length;
+    document.getElementById('summary-text').textContent = summary.summary;
+    document.getElementById('sysinit-text').textContent = sysinit.message;
+  } catch(e) {
+    document.getElementById('api-status').textContent = '● Offline';
+    document.getElementById('api-status').className = 'badge badge-red';
+    document.getElementById('summary-text').textContent = 'Cannot reach API at ' + API;
+  }
+}
+
+// ── Manifest ──────────────────────────────────────────────────────────────────
+async function loadManifest() {
+  const d = await api('/api/manifest');
+  document.getElementById('manifest-meta').innerHTML =
+    `<div style="font-size:.78rem;color:var(--muted)">Root: <span class="mono">${esc(d.src_root)}</span> &nbsp;·&nbsp; Total Python files: <span class="mono" style="color:var(--accent2)">${d.total_python_files}</span></div>`;
+  document.getElementById('manifest-table').innerHTML =
+    d.top_level_modules.map(m => `<tr><td class="mono">${esc(m.name)}</td><td><span class="badge badge-accent">${m.file_count}</span></td><td style="color:var(--muted);font-size:.72rem">${esc(m.notes)}</td></tr>`).join('');
+}
+
+// ── Commands ──────────────────────────────────────────────────────────────────
+let allCmds = [], cmdFilters = {};
+async function loadCommands() {
+  const d = await api('/api/commands?limit=300');
+  allCmds = d.commands;
+  document.getElementById('cmd-count').textContent = d.total + ' total';
+  renderCmdTable(allCmds);
+}
+function renderCmdTable(rows) {
+  document.getElementById('cmd-table').innerHTML = rows.map(m =>
+    `<tr><td class="mono">${esc(m.name)}</td><td style="font-size:.7rem;color:var(--muted)">${esc(m.source_hint)}</td><td style="font-size:.72rem;max-width:300px">${esc(m.responsibility)}</td><td><span class="badge badge-green">${esc(m.status)}</span></td></tr>`
+  ).join('');
+}
+function searchCommands() {
+  const q = document.getElementById('cmd-search').value.toLowerCase();
+  renderCmdTable(q ? allCmds.filter(m => m.name.toLowerCase().includes(q) || m.source_hint.toLowerCase().includes(q)) : allCmds);
+}
+function toggleFilter(id, key) { cmdFilters[key] = !cmdFilters[key]; loadCommands(); }
+
+// ── Tools ─────────────────────────────────────────────────────────────────────
+let allTools = [], toolSimple = false, toolNoMcp = false;
+async function loadTools() {
+  const url = `/api/tools?limit=300${toolSimple?'&simple_mode=true':''}${toolNoMcp?'&no_mcp=true':''}`;
+  const d = await api(url);
+  allTools = d.tools;
+  document.getElementById('tool-count').textContent = d.total + ' total';
+  renderToolTable(allTools);
+}
+function renderToolTable(rows) {
+  document.getElementById('tool-table').innerHTML = rows.map(m =>
+    `<tr><td class="mono">${esc(m.name)}</td><td style="font-size:.7rem;color:var(--muted)">${esc(m.source_hint)}</td><td style="font-size:.72rem;max-width:300px">${esc(m.responsibility)}</td><td><span class="badge badge-green">${esc(m.status)}</span></td></tr>`
+  ).join('');
+}
+function searchTools() {
+  const q = document.getElementById('tool-search').value.toLowerCase();
+  renderToolTable(q ? allTools.filter(m => m.name.toLowerCase().includes(q) || m.source_hint.toLowerCase().includes(q)) : allTools);
+}
+function toggleSimple() { toolSimple = !toolSimple; sectionLoaded['tools'] = false; loadTools(); }
+function toggleNoMcp() { toolNoMcp = !toolNoMcp; sectionLoaded['tools'] = false; loadTools(); }
+
+// ── Route ─────────────────────────────────────────────────────────────────────
+async function doRoute() {
+  const prompt = document.getElementById('route-prompt').value.trim();
+  if (!prompt) return;
+  const limit = +document.getElementById('route-limit').value || 5;
+  loading('route-result', 'Routing…');
+  try {
+    const d = await post('/api/route', { prompt, limit });
+    if (!d.matches.length) { document.getElementById('route-result').innerHTML = '<div class="alert alert-error">No matches found.</div>'; return; }
+    document.getElementById('route-result').innerHTML = `<div class="card"><table><thead><tr><th>Kind</th><th>Name</th><th>Score</th><th>Source</th></tr></thead><tbody>${
+      d.matches.map(m => `<tr><td><span class="tag tag-${m.kind}">${m.kind}</span></td><td class="mono">${esc(m.name)}</td><td><span class="badge badge-accent">${m.score}</span></td><td style="font-size:.7rem;color:var(--muted)">${esc(m.source_hint)}</td></tr>`).join('')
+    }</tbody></table></div>`;
+  } catch(e) { document.getElementById('route-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+async function doBootstrap() {
+  const prompt = document.getElementById('boot-prompt').value.trim();
+  if (!prompt) return;
+  const limit = +document.getElementById('boot-limit').value || 5;
+  loading('boot-result', 'Bootstrapping session…');
+  try {
+    const d = await post('/api/bootstrap', { prompt, limit });
+    const matches = d.routed_matches.map(m => `<span class="tag tag-${m.kind}">${esc(m.name)} (${m.score})</span>`).join('');
+    document.getElementById('boot-result').innerHTML = `
+      <div class="grid grid-2" style="margin-bottom:1rem">
+        <div class="card card-sm"><div style="font-size:.7rem;color:var(--muted)">Stop Reason</div><div class="mono" style="margin-top:.3rem">${esc(d.turn_result.stop_reason)}</div></div>
+        <div class="card card-sm"><div style="font-size:.7rem;color:var(--muted)">Tokens in/out</div><div class="mono" style="margin-top:.3rem">${d.turn_result.usage.input_tokens} / ${d.turn_result.usage.output_tokens}</div></div>
+      </div>
+      <div class="card" style="margin-bottom:1rem"><div style="font-weight:600;margin-bottom:.5rem">Matched</div>${matches || '<span class="tag tag-none">none</span>'}</div>
+      ${mdBox(d.markdown)}`;
+  } catch(e) { document.getElementById('boot-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Turn Loop ─────────────────────────────────────────────────────────────────
+async function doTurnLoop() {
+  const prompt = document.getElementById('turn-prompt').value.trim();
+  if (!prompt) return;
+  const max_turns = +document.getElementById('turn-max').value || 3;
+  const limit = +document.getElementById('turn-limit').value || 5;
+  const structured_output = document.getElementById('turn-structured').checked;
+  loading('turn-result', 'Running turn loop…');
+  try {
+    const d = await post('/api/turn-loop', { prompt, limit, max_turns, structured_output });
+    document.getElementById('turn-result').innerHTML = d.turns.map(t => `
+      <div class="card" style="margin-bottom:.8rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem">
+          <div style="font-weight:600">Turn ${t.index}</div>
+          <span class="badge ${t.stop_reason === 'completed' ? 'badge-green' : 'badge-red'}">${esc(t.stop_reason)}</span>
+        </div>
+        <div class="md-output">${esc(t.output)}</div>
+      </div>`).join('');
+  } catch(e) { document.getElementById('turn-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Execute ───────────────────────────────────────────────────────────────────
+async function doExecCmd() {
+  const name = document.getElementById('exec-cmd-name').value.trim();
+  const prompt = document.getElementById('exec-cmd-prompt').value.trim();
+  if (!name) return;
+  try {
+    const d = await post('/api/exec-command', { name, prompt });
+    document.getElementById('exec-cmd-result').innerHTML = `<div class="alert ${d.handled ? 'alert-success' : 'alert-error'}">${esc(d.message)}</div>`;
+  } catch(e) { document.getElementById('exec-cmd-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+async function doExecTool() {
+  const name = document.getElementById('exec-tool-name').value.trim();
+  const payload = document.getElementById('exec-tool-payload').value.trim();
+  if (!name) return;
+  try {
+    const d = await post('/api/exec-tool', { name, payload });
+    document.getElementById('exec-tool-result').innerHTML = `<div class="alert ${d.handled ? 'alert-success' : 'alert-error'}">${esc(d.message)}</div>`;
+  } catch(e) { document.getElementById('exec-tool-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Parity ────────────────────────────────────────────────────────────────────
+async function loadParity() {
+  loading('parity-result', 'Running parity audit…');
+  try {
+    const d = await api('/api/parity-audit');
+    document.getElementById('parity-result').innerHTML = `
+      <div class="grid grid-3" style="margin-bottom:1rem">
+        <div class="card stat-card"><div class="stat-num">${d.command_entry_ratio[0]}</div><div class="stat-label">Command entries</div></div>
+        <div class="card stat-card"><div class="stat-num">${d.tool_entry_ratio[0]}</div><div class="stat-label">Tool entries</div></div>
+        <div class="card stat-card"><div class="stat-num">${d.archive_present ? '✅' : '–'}</div><div class="stat-label">Archive present</div></div>
+      </div>
+      ${mdBox(d.markdown)}`;
+  } catch(e) { document.getElementById('parity-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Setup ─────────────────────────────────────────────────────────────────────
+async function loadSetup() {
+  try {
+    const d = await api('/api/setup');
+    document.getElementById('setup-result').innerHTML = `
+      <div class="grid grid-3" style="margin-bottom:1rem">
+        <div class="card card-sm"><div style="font-size:.7rem;color:var(--muted)">Python</div><div class="mono" style="margin-top:.3rem">${esc(d.python_version)}</div></div>
+        <div class="card card-sm"><div style="font-size:.7rem;color:var(--muted)">Implementation</div><div class="mono" style="margin-top:.3rem">${esc(d.implementation)}</div></div>
+        <div class="card card-sm"><div style="font-size:.7rem;color:var(--muted)">Trusted</div><div class="mono" style="margin-top:.3rem">${d.trusted}</div></div>
+      </div>
+      ${mdBox(d.markdown)}`;
+  } catch(e) { document.getElementById('setup-result').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+
+// ── Graphs ────────────────────────────────────────────────────────────────────
+async function loadGraphs() {
+  try {
+    const [bg, cg, tp] = await Promise.all([api('/api/bootstrap-graph'), api('/api/command-graph'), api('/api/tool-pool')]);
+    document.getElementById('boot-graph').textContent = bg.markdown;
+    document.getElementById('cmd-graph').textContent = cg.markdown;
+    document.getElementById('tool-pool').textContent = tp.markdown;
+  } catch(e) { ['boot-graph','cmd-graph','tool-pool'].forEach(id => { document.getElementById(id).textContent = 'Error: ' + e.message; }); }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadHome();
+</script>
+</body>
+</html>

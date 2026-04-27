@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+
+:root {
+  --bg: #020208;
+  --surface: rgba(15, 15, 37, 0.6);
+  --accent: #5e6ad2;
+  --accent-light: #7b8af5;
+  --glow: #c042ff;
+  --success: #1ce585;
+  --danger: #ff4264;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f0ff;
+  --muted: #8a8ca8;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+::selection { background: var(--accent); color: #fff; }
+
+/* Cursor blink */
+.cursor-blink {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: blink 0.8s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* Glassmorphism card */
+.glass {
+  background: rgba(15,15,37,0.5);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+}
+
+/* Thought pill shimmer */
+@keyframes shimmer {
+  from { background-position: 200% center; }
+  to { background-position: -200% center; }
+}
+.thought-shimmer {
+  background: linear-gradient(90deg, rgba(192,66,255,0.05) 0%, rgba(192,66,255,0.15) 50%, rgba(192,66,255,0.05) 100%);
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+}
+
+/* Orb glow pulse */
+@keyframes orbGlow {
+  0%, 100% { box-shadow: 0 0 30px 8px rgba(192,66,255,0.25), 0 0 60px 20px rgba(94,106,210,0.1); }
+  50% { box-shadow: 0 0 50px 16px rgba(192,66,255,0.4), 0 0 100px 40px rgba(94,106,210,0.2); }
+}
+.orb-idle { animation: orbGlow 4s ease-in-out infinite; }
+
+@keyframes orbSpeak {
+  0%, 100% { box-shadow: 0 0 40px 12px rgba(28,229,133,0.3), 0 0 80px 30px rgba(28,229,133,0.1); transform: scale(1); }
+  50% { box-shadow: 0 0 70px 24px rgba(28,229,133,0.5), 0 0 140px 60px rgba(28,229,133,0.15); transform: scale(1.05); }
+}
+.orb-speaking { animation: orbSpeak 0.8s ease-in-out infinite; }
+
+@keyframes orbListen {
+  0%, 100% { box-shadow: 0 0 40px 12px rgba(255,66,100,0.3); transform: scale(1); }
+  50% { box-shadow: 0 0 70px 24px rgba(255,66,100,0.5); transform: scale(1.03); }
+}
+.orb-listening { animation: orbListen 1s ease-in-out infinite; }
+
+/* Particle canvas */
+#particle-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+/* Message animations */
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.msg-in { animation: msgIn 0.4s cubic-bezier(0.16,1,0.3,1) both; }
+
+/* Tool pill */
+.tool-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-left: 3px solid var(--accent);
+  background: rgba(10,10,30,0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 8px 0;
+  color: #94a3b8;
+  transition: all 0.2s;
+}
+.tool-pill:hover { border-left-color: var(--accent-light); }
+.tool-pill.result { border-left-color: var(--success); }
+.tool-pill.error { border-left-color: var(--danger); }
+
+/* Markdown styling in bubbles */
+.prose-aria p { margin: 0.4em 0; }
+.prose-aria code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 4px; }
+.prose-aria pre { background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 8px 0; overflow-x: auto; }
+.prose-aria pre code { background: transparent; padding: 0; }
+.prose-aria a { color: var(--accent-light); text-decoration: underline; }
+.prose-aria ul, .prose-aria ol { padding-left: 1.5em; }
+.prose-aria h1,.prose-aria h2,.prose-aria h3 { font-weight: 600; margin: 0.6em 0 0.3em; }
+
+/* Wave bars (speaking indicator) */
+@keyframes wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(2); }
+}
+.wave-bar { width: 3px; border-radius: 2px; background: var(--success); animation: wave 0.8s ease-in-out infinite; }
+.wave-bar:nth-child(2) { animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { animation-delay: 0.4s; }

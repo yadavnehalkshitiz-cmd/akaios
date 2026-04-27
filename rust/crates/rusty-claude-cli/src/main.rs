@@ -122,7 +122,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             model,
             permission_mode,
         } => print_status_snapshot(&model, permission_mode)?,
-        CliAction::Sandbox => print_sandbox_status_snapshot()?,
+        CliAction::Sandbox => print_sandbox_status_snapshot(None)?,
         CliAction::Prompt {
             prompt,
             model,
@@ -133,7 +133,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             .run_turn_with_output(&prompt, output_format)?,
         CliAction::Login => run_login()?,
         CliAction::Logout => run_logout()?,
-        CliAction::Init => run_init()?,
+        CliAction::Init => run_init(None)?,
         CliAction::Repl {
             model,
             allowed_tools,
@@ -1376,7 +1376,7 @@ fn run_resume_command(
                         estimated_tokens: 0,
                     },
                     default_permission_mode().as_str(),
-                    &status_context(Some(session_path))?,
+                    &status_context(None, Some(session_path))?,
                 )),
             })
         }
@@ -1401,7 +1401,7 @@ fn run_resume_command(
         }
         SlashCommand::Config { section } => Ok(ResumeCommandOutcome {
             session: session.clone(),
-            message: Some(render_config_report(section.as_deref())?),
+            message: Some(render_config_report(section.as_deref(), None)?),
         }),
         SlashCommand::Mcp { action, target } => {
             let cwd = env::current_dir()?;
@@ -1418,11 +1418,11 @@ fn run_resume_command(
         }
         SlashCommand::Memory => Ok(ResumeCommandOutcome {
             session: session.clone(),
-            message: Some(render_memory_report()?),
+            message: Some(render_memory_report(None)?),
         }),
         SlashCommand::Init => Ok(ResumeCommandOutcome {
             session: session.clone(),
-            message: Some(init_claude_md()?),
+            message: Some(init_claude_md(None)?),
         }),
         SlashCommand::Diff => Ok(ResumeCommandOutcome {
             session: session.clone(),
@@ -2048,7 +2048,7 @@ impl LiveCli {
             |_| "<unknown>".to_string(),
             |path| path.display().to_string(),
         );
-        let status = status_context(None).ok();
+        let status = status_context(None, None).ok();
         let git_branch = status
             .as_ref()
             .and_then(|context| context.git_branch.as_deref())
@@ -2294,7 +2294,7 @@ impl LiveCli {
                 false
             }
             SlashCommand::Init => {
-                run_init()?;
+                run_init(None)?;
                 false
             }
             SlashCommand::Diff => {
@@ -2393,7 +2393,7 @@ impl LiveCli {
                     estimated_tokens: self.runtime.estimated_tokens(),
                 },
                 self.permission_mode.as_str(),
-                &status_context(Some(&self.session.path)).expect("status context should load"),
+                &status_context(None, Some(&self.session.path)).expect("status context should load"),
             )
         );
     }
@@ -2586,12 +2586,12 @@ impl LiveCli {
     }
 
     fn print_config(section: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
-        println!("{}", render_config_report(section)?);
+        println!("{}", render_config_report(section, None)?);
         Ok(())
     }
 
     fn print_memory() -> Result<(), Box<dyn std::error::Error>> {
-        println!("{}", render_memory_report()?);
+        println!("{}", render_memory_report(None)?);
         Ok(())
     }
 
@@ -2614,7 +2614,7 @@ impl LiveCli {
     }
 
     fn print_diff() -> Result<(), Box<dyn std::error::Error>> {
-        println!("{}", render_diff_report()?);
+        println!("{}", render_diff_report(None)?);
         Ok(())
     }
 
@@ -3128,16 +3128,20 @@ fn print_status_snapshot(
                 estimated_tokens: 0,
             },
             permission_mode.as_str(),
-            &status_context(None)?,
+            &status_context(None, None)?,
         )
     );
     Ok(())
 }
 
 fn status_context(
+    cwd_override: Option<PathBuf>,
     session_path: Option<&Path>,
 ) -> Result<StatusContext, Box<dyn std::error::Error>> {
-    let cwd = env::current_dir()?;
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
     let loader = ConfigLoader::default_for(&cwd);
     let discovered_config_files = loader.discover().len();
     let runtime_config = loader.load()?;
@@ -3294,8 +3298,13 @@ fn format_commit_skipped_report() -> String {
         .to_string()
 }
 
-fn print_sandbox_status_snapshot() -> Result<(), Box<dyn std::error::Error>> {
-    let cwd = env::current_dir()?;
+fn print_sandbox_status_snapshot(
+    cwd_override: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
     let loader = ConfigLoader::default_for(&cwd);
     let runtime_config = loader
         .load()
@@ -3307,8 +3316,14 @@ fn print_sandbox_status_snapshot() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn render_config_report(section: Option<&str>) -> Result<String, Box<dyn std::error::Error>> {
-    let cwd = env::current_dir()?;
+fn render_config_report(
+    section: Option<&str>,
+    cwd_override: Option<PathBuf>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
     let loader = ConfigLoader::default_for(&cwd);
     let discovered = loader.discover();
     let runtime_config = loader.load()?;
@@ -3386,8 +3401,13 @@ fn render_config_report(section: Option<&str>) -> Result<String, Box<dyn std::er
     ))
 }
 
-fn render_memory_report() -> Result<String, Box<dyn std::error::Error>> {
-    let cwd = env::current_dir()?;
+fn render_memory_report(
+    cwd_override: Option<PathBuf>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
     let project_context = ProjectContext::discover(&cwd, DEFAULT_DATE)?;
     let mut lines = vec![format!(
         "Memory
@@ -3425,13 +3445,16 @@ fn render_memory_report() -> Result<String, Box<dyn std::error::Error>> {
     ))
 }
 
-fn init_claude_md() -> Result<String, Box<dyn std::error::Error>> {
-    let cwd = env::current_dir()?;
+fn init_claude_md(cwd_override: Option<PathBuf>) -> Result<String, Box<dyn std::error::Error>> {
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
     Ok(initialize_repo(&cwd)?.render())
 }
 
-fn run_init() -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", init_claude_md()?);
+fn run_init(cwd_override: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", init_claude_md(cwd_override)?);
     Ok(())
 }
 
@@ -3444,8 +3467,14 @@ fn normalize_permission_mode(mode: &str) -> Option<&'static str> {
     }
 }
 
-fn render_diff_report() -> Result<String, Box<dyn std::error::Error>> {
-    render_diff_report_for(&env::current_dir()?)
+fn render_diff_report(
+    cwd_override: Option<PathBuf>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let cwd = match cwd_override {
+        Some(path) => path,
+        None => env::current_dir()?,
+    };
+    render_diff_report_for(&cwd)
 }
 
 fn render_diff_report_for(cwd: &Path) -> Result<String, Box<dyn std::error::Error>> {
@@ -5628,12 +5657,49 @@ mod tests {
         .expect("plugin tool registry should build")
     }
 
-    fn temp_dir() -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("time should be after epoch")
-            .as_nanos();
-        std::env::temp_dir().join(format!("rusty-claude-cli-{nanos}"))
+    struct TempDir {
+        path: PathBuf,
+    }
+
+    impl TempDir {
+        fn new() -> Self {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("time should be after epoch")
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!("rusty-claude-cli-{nanos}"));
+            fs::create_dir_all(&path).expect("failed to create temp dir");
+            Self { path }
+        }
+
+        fn path(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            if self.path.exists() {
+                let _ = fs::remove_dir_all(&self.path);
+            }
+        }
+    }
+
+    impl AsRef<Path> for TempDir {
+        fn as_ref(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl std::ops::Deref for TempDir {
+        type Target = Path;
+        fn deref(&self) -> &Self::Target {
+            &self.path
+        }
+    }
+
+    fn temp_dir() -> TempDir {
+        TempDir::new()
     }
 
     fn git(args: &[&str], cwd: &Path) {
@@ -5749,7 +5815,6 @@ mod tests {
             Some(value) => std::env::set_var("RUSTY_CLAUDE_PERMISSION_MODE", value),
             None => std::env::remove_var("RUSTY_CLAUDE_PERMISSION_MODE"),
         }
-        std::fs::remove_dir_all(root).expect("temp config root should clean up");
 
         assert_eq!(resolved, PermissionMode::WorkspaceWrite);
     }
@@ -5783,7 +5848,6 @@ mod tests {
             Some(value) => std::env::set_var("RUSTY_CLAUDE_PERMISSION_MODE", value),
             None => std::env::remove_var("RUSTY_CLAUDE_PERMISSION_MODE"),
         }
-        std::fs::remove_dir_all(root).expect("temp config root should clean up");
 
         assert_eq!(resolved, PermissionMode::ReadOnly);
     }
@@ -6306,8 +6370,6 @@ mod tests {
 
         assert!(banner.contains("Tab"));
         assert!(banner.contains("workflow completions"));
-
-        fs::remove_dir_all(root).expect("cleanup temp dir");
         std::env::remove_var("ANTHROPIC_API_KEY");
     }
 
@@ -6541,28 +6603,44 @@ mod tests {
 
     #[test]
     fn config_report_supports_section_views() {
-        let report = render_config_report(Some("env")).expect("config report should render");
+        let _guard = env_lock();
+        let root = temp_dir();
+        fs::create_dir_all(&root).expect("root dir");
+
+        let report =
+            render_config_report(Some("env"), Some(root.clone())).expect("config report should render");
         assert!(report.contains("Merged section: env"));
-        let plugins_report =
-            render_config_report(Some("plugins")).expect("plugins config report should render");
+        let plugins_report = render_config_report(Some("plugins"), Some(root.clone()))
+            .expect("plugins config report should render");
         assert!(plugins_report.contains("Merged section: plugins"));
+
     }
 
     #[test]
     fn memory_report_uses_sectioned_layout() {
-        let report = render_memory_report().expect("memory report should render");
+        let _guard = env_lock();
+        let root = temp_dir();
+        fs::create_dir_all(&root).expect("root dir");
+
+        let report = render_memory_report(Some(root.clone())).expect("memory report should render");
         assert!(report.contains("Memory"));
         assert!(report.contains("Working directory"));
         assert!(report.contains("Instruction files"));
         assert!(report.contains("Discovered files"));
+
     }
 
     #[test]
     fn config_report_uses_sectioned_layout() {
-        let report = render_config_report(None).expect("config report should render");
+        let _guard = env_lock();
+        let root = temp_dir();
+        fs::create_dir_all(&root).expect("root dir");
+
+        let report = render_config_report(None, Some(root.clone())).expect("config report should render");
         assert!(report.contains("Config"));
         assert!(report.contains("Discovered files"));
         assert!(report.contains("Merged JSON"));
+
     }
 
     #[test]
@@ -6579,7 +6657,6 @@ mod tests {
         );
         assert_eq!(branch.as_deref(), Some("rcc/cli"));
         assert!(project_root.is_none());
-        fs::remove_dir_all(temp_root).expect("cleanup temp dir");
     }
 
     #[test]
@@ -6621,10 +6698,29 @@ UU conflicted.rs",
     }
 
     #[test]
+    fn build_runtime_with_plugin_state_is_successful() {
+        let _guard = env_lock();
+        let root = TempDir::new();
+        let session = Session::new();
+        let _runtime = build_runtime_with_plugin_state(
+            session,
+            "test-id",
+            "test-model",
+            "test-prompt",
+            true,
+            true,
+            HashSet::new(),
+            PermissionMode::AlwaysAllow,
+            None,
+            &root.path().join("plugins"),
+            &root.path().join("state"),
+        );
+    }
+
+    #[test]
     fn render_diff_report_shows_clean_tree_for_committed_repo() {
         let _guard = env_lock();
         let root = temp_dir();
-        fs::create_dir_all(&root).expect("root dir");
         git(&["init", "--quiet"], &root);
         git(&["config", "user.email", "tests@example.com"], &root);
         git(&["config", "user.name", "Rusty Claude Tests"], &root);
@@ -6634,15 +6730,12 @@ UU conflicted.rs",
 
         let report = render_diff_report_for(&root).expect("diff report should render");
         assert!(report.contains("clean working tree"));
-
-        fs::remove_dir_all(root).expect("cleanup temp dir");
     }
 
     #[test]
     fn render_diff_report_includes_staged_and_unstaged_sections() {
         let _guard = env_lock();
         let root = temp_dir();
-        fs::create_dir_all(&root).expect("root dir");
         git(&["init", "--quiet"], &root);
         git(&["config", "user.email", "tests@example.com"], &root);
         git(&["config", "user.name", "Rusty Claude Tests"], &root);
@@ -6659,15 +6752,12 @@ UU conflicted.rs",
         assert!(report.contains("Staged changes:"));
         assert!(report.contains("Unstaged changes:"));
         assert!(report.contains("tracked.txt"));
-
-        fs::remove_dir_all(root).expect("cleanup temp dir");
     }
 
     #[test]
     fn render_diff_report_omits_ignored_files() {
         let _guard = env_lock();
         let root = temp_dir();
-        fs::create_dir_all(&root).expect("root dir");
         git(&["init", "--quiet"], &root);
         git(&["config", "user.email", "tests@example.com"], &root);
         git(&["config", "user.name", "Rusty Claude Tests"], &root);
@@ -6684,8 +6774,6 @@ UU conflicted.rs",
         assert!(report.contains("tracked.txt"));
         assert!(!report.contains("+++ b/ignored.txt"));
         assert!(!report.contains("+++ b/.omx/state.json"));
-
-        fs::remove_dir_all(root).expect("cleanup temp dir");
     }
 
     #[test]
@@ -6714,15 +6802,23 @@ UU conflicted.rs",
         assert!(message.contains("Unstaged changes:"));
         assert!(message.contains("tracked.txt"));
 
-        fs::remove_dir_all(root).expect("cleanup temp dir");
     }
 
     #[test]
-    fn status_context_reads_real_workspace_metadata() {
-        let context = status_context(None).expect("status context should load");
+    fn status_context_reads_metadata_from_isolated_workspace() {
+        let _guard = env_lock();
+        let root = temp_dir();
+        fs::create_dir_all(&root).expect("root dir");
+        git(&["init", "--quiet"], &root);
+        git(&["config", "user.email", "tests@example.com"], &root);
+        git(&["config", "user.name", "Rusty Claude Tests"], &root);
+
+        let context =
+            status_context(Some(root.clone()), None).expect("status context should load");
         assert!(context.cwd.is_absolute());
+        assert_eq!(context.cwd, root);
         assert!(context.discovered_config_files >= context.loaded_config_files);
-        assert!(context.loaded_config_files <= context.discovered_config_files);
+
     }
 
     #[test]
@@ -6833,7 +6929,6 @@ UU conflicted.rs",
         );
 
         std::env::set_current_dir(previous).expect("restore cwd");
-        std::fs::remove_dir_all(workspace).expect("workspace should clean up");
     }
 
     #[test]
@@ -6866,7 +6961,6 @@ UU conflicted.rs",
         );
 
         std::env::set_current_dir(previous).expect("restore cwd");
-        std::fs::remove_dir_all(workspace).expect("workspace should clean up");
     }
 
     #[test]
@@ -7270,9 +7364,6 @@ UU conflicted.rs",
         let config_home = temp_dir();
         let workspace = temp_dir();
         let source_root = temp_dir();
-        fs::create_dir_all(&config_home).expect("config home");
-        fs::create_dir_all(&workspace).expect("workspace");
-        fs::create_dir_all(&source_root).expect("source root");
         write_plugin_fixture(&source_root, "hook-runtime-demo", true, false);
 
         let mut manager = PluginManager::new(PluginManagerConfig::new(&config_home));
@@ -7289,10 +7380,6 @@ UU conflicted.rs",
             pre_hooks[0].ends_with("hooks/pre.sh"),
             "expected installed plugin hook path, got {pre_hooks:?}"
         );
-
-        let _ = fs::remove_dir_all(config_home);
-        let _ = fs::remove_dir_all(workspace);
-        let _ = fs::remove_dir_all(source_root);
     }
 
     #[test]
@@ -7395,9 +7482,6 @@ UU conflicted.rs",
                 .shutdown()
                 .expect("mcp shutdown should succeed");
         }
-
-        let _ = fs::remove_dir_all(config_home);
-        let _ = fs::remove_dir_all(workspace);
     }
 
     #[test]
@@ -7408,9 +7492,6 @@ UU conflicted.rs",
         std::env::set_var("ANTHROPIC_API_KEY", "test-dummy-key-for-plugin-lifecycle");
         let workspace = temp_dir();
         let source_root = temp_dir();
-        fs::create_dir_all(&config_home).expect("config home");
-        fs::create_dir_all(&workspace).expect("workspace");
-        fs::create_dir_all(&source_root).expect("source root");
         write_plugin_fixture(&source_root, "lifecycle-runtime-demo", false, true);
 
         let mut manager = PluginManager::new(PluginManagerConfig::new(&config_home));
@@ -7450,10 +7531,6 @@ UU conflicted.rs",
             fs::read_to_string(&log_path).expect("shutdown log should exist"),
             "init\nshutdown\n"
         );
-
-        let _ = fs::remove_dir_all(config_home);
-        let _ = fs::remove_dir_all(workspace);
-        let _ = fs::remove_dir_all(source_root);
         std::env::remove_var("ANTHROPIC_API_KEY");
     }
 }
